@@ -1,0 +1,20 @@
+name: Identify Repository's Maturity Model Tier
+description: "Identify maturity model tier of the repository based on its contents"
+
+inputs:
+  GITHUB_TOKEN:
+    description: GitHub token for authentication
+    required: true
+
+outputs:
+  tier:
+    description: The repository's maturity model tier
+    value: ${{ steps.fetch.outputs.tier }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Execute identify tier script
+      id: fetch
+      shell: bash
+      run: ${{ github.action_path }}/identify-tier.py --repo ${{ github.repository }} --token ${{ inputs.GITHUB_TOKEN }}

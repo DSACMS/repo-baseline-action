@@ -1,0 +1,56 @@
+name: repo-baseline-action
+description: "A GitHub Action to bring CMS repositories up to maturity model baseline hygiene standards"
+author: DSACMS
+
+branding:
+  icon: "paperclip"
+  color: "white"
+
+inputs:
+  GITHUB_TOKEN:
+    description: "GitHub token for authentication and creating issues & PRs"
+    required: true
+  
+  # MATURITY_MODEL_TIER:
+  #   description: "The maturity model tier number to apply to the repository"
+  #   required: false
+
+outputs:
+  maturity_model_tier:
+    description: "The determined maturity model tier"
+    value: ${{ steps.identify-tier.outputs.tier }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Identify repository's maturity model tier
+      id: identify-tier
+      uses: DSACMS/repo-baseline-action/actions/identify-tier@DSACMS/nat/mvp
+      with:
+        GITHUB_TOKEN: ${{ inputs.GITHUB_TOKEN }}
+    
+    - name: Output tier result
+      shell: bash
+      run: |
+        echo "📁 Maturity Model Tier 📁"
+        echo "🏷️ Based on the contents of the repository, we determined the tier of this repository to be: ${{ steps.identify-tier.outputs.tier }}"
+    
+    # Below are actions to bring the repository up to tier X standards based on the identified tier
+    # Add metadata
+    # - name: Add code.json
+    #   id: add-metadata
+    #   uses: DSACMS/automated-codejson-generator@main
+    #   with:
+    #     GITHUB_TOKEN: ${{ inputs.GITHUB_TOKEN }}
+    #     BRANCH: "main"
+    #     SKIP_PR: "false"
+    
+    # Add required files for the tier
+    # - name: Add files using cookiecutter template
+    #   id: add-files
+    #   shell: bash
+    #   run: |
+    #     cookiecutter -f -s https://github.com/DSACMS/repo-scaffolder --directory=tier${{steps.identify-tier.outputs.tier}}
+
+    # TODO: Create a PR with file additions
+    # TODO: Consider using repolinter to identify file sections to fill in
