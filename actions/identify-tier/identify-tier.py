@@ -122,11 +122,9 @@ def determine_tier(metrics: dict) -> int:
             and docs <= 1):
         return 1
 
-    # Tier 0 (default / fallback)
+    # Tier 0
     return 0
 
-
-# ── Example Usage ─────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--token", required=True, help="GitHub token")
