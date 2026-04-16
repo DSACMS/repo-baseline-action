@@ -2,46 +2,34 @@
 
 from __future__ import annotations
 
-import argparse
-import json
 import re
 import subprocess
-import sys
 from pathlib import Path
 
-
 DOC_PATTERNS = [
-    "readme",
-    "contributing",
-    "changelog",
     "license",
+    "readme",
+    "security",
+    "contributing",
     "code_of_conduct",
     "community",
+    "changelog",
     "governance",
 ]
 
-
 def run_git(repo_path: Path, *args: str) -> str:
     """Execute a git command in repo_path and return stdout."""
+
     cmd = ["git", "-C", str(repo_path), *args]
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "git command failed")
     return result.stdout.strip()
 
-
-def is_git_repo(repo_path: Path) -> bool:
-    result = subprocess.run(
-        ["git", "-C", str(repo_path), "rev-parse", "--is-inside-work-tree"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return result.returncode == 0 and result.stdout.strip() == "true"
-
-
 def get_repo_metrics(repo_path: Path) -> dict:
     """Gather local repository metrics used to determine maturity tier."""
+
+    # Obtain commits and analyze history duration to obtain months of activity
     commit_count_out = run_git(repo_path, "rev-list", "--count", "HEAD")
     total_commits = int(commit_count_out) if commit_count_out else 0
 
@@ -53,6 +41,7 @@ def get_repo_metrics(repo_path: Path) -> dict:
     else:
         history_months = 0
 
+    # Identify authorship and email domains
     email_lines = run_git(repo_path, "log", "--format=%ae").splitlines()
     author_emails = sorted({line.strip().lower() for line in email_lines if line.strip()})
     total_authors = len(author_emails)
@@ -66,11 +55,12 @@ def get_repo_metrics(repo_path: Path) -> dict:
         }
     )
 
-    # Local git does not expose all PRs directly. We use merged PR commit messages
-    # as a conservative local proxy.
+    # Use merged PR commit messages in git log to obtain a proxy for total PR count
+    # TODO: Consider usage of GitHub API for this
     pr_merge_lines = run_git(repo_path, "log", "--merges", "--format=%s").splitlines()
     total_prs = sum(1 for line in pr_merge_lines if re.search(r"merge pull request|\(#\d+\)", line, re.IGNORECASE))
 
+    # Identify markdown docs in repository
     doc_files = []
     for item in repo_path.iterdir():
         if not item.is_file():
@@ -107,7 +97,8 @@ def determine_tier(metrics: dict) -> int:
     domains       = metrics["unique_domains_count"]
     months        = metrics["history_months"]
     prs           = metrics["total_prs"]
-    docs          = metrics["total_docs"]
+    docs          = metrics["total_docs"] # TODO: Incorporate doc file presence into tier logic
+    doc_files     = metrics["doc_files"] # TODO: Incorporate doc file presence into tier logic
 
     # Tier 4
     if (domains > 1 and authors > 3
@@ -138,55 +129,3 @@ def determine_tier(metrics: dict) -> int:
 
     # Tier 0
     return 0
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Determine maturity model tier for a local git repository."
-    )
-    parser.add_argument(
-        "--path",
-        default=".",
-        help="Path to the repository root directory (default: current directory)",
-    )
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Output JSON with metrics and tier",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Print human-readable metrics before the tier",
-    )
-    args = parser.parse_args()
-
-    repo_path = Path(args.path).resolve()
-    if not repo_path.exists() or not repo_path.is_dir():
-        print(f"Error: path does not exist or is not a directory: {repo_path}", file=sys.stderr)
-        sys.exit(2)
-
-    if not is_git_repo(repo_path):
-        print(f"Error: not a git repository: {repo_path}", file=sys.stderr)
-        sys.exit(2)
-
-    try:
-        metrics = get_repo_metrics(repo_path)
-    except RuntimeError as err:
-        print(f"Error collecting repository metrics: {err}", file=sys.stderr)
-        sys.exit(1)
-
-    tier = determine_tier(metrics)
-
-    if args.json:
-        print(json.dumps({"tier": tier, "metrics": metrics}, indent=2, sort_keys=True))
-    elif args.verbose:
-        print(f"Repository: {metrics['repo_path']}")
-        for key, value in metrics.items():
-            if key == "repo_path":
-                continue
-            print(f"{key}: {value}")
-        print(f"tier: {tier}")
-    else:
-        # Default output is only the numeric tier for scripting.
-        print(tier)
