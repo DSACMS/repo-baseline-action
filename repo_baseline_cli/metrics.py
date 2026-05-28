@@ -92,13 +92,13 @@ def determine_tier(metrics: dict) -> int:
     :param metrics: Dictionary of repository metrics
     :return: Maturity model tier as an integer
     """
-    commits       = metrics["total_commits"]
-    authors       = metrics["total_authors"]
-    domains       = metrics["unique_domains_count"]
-    months        = metrics["history_months"]
-    prs           = metrics["total_prs"]
-    docs          = metrics["total_docs"] # TODO: Incorporate doc file presence into tier logic
-    doc_files     = metrics["doc_files"] # TODO: Incorporate doc file presence into tier logic
+    commits = metrics["total_commits"]
+    authors = metrics["total_authors"]
+    domains = metrics["unique_domains_count"]
+    months = metrics["history_months"]
+    prs = metrics["total_prs"]
+    docs = metrics["total_docs"] # TODO: Incorporate doc file presence into tier logic
+    doc_files = metrics["doc_files"] # TODO: Incorporate doc file presence into tier logic
 
     # Tier 4
     if (domains > 1 and authors > 3
